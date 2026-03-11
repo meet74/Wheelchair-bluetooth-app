@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Wheelchair wheel (large circle) -->
+    <path
+        android:pathData="M58,68 m-18,0 a18,18 0 1,1 36,0 a18,18 0 1,1 -36,0"
+        android:strokeWidth="3"
+        android:strokeColor="#FFFFFF"
+        android:fillColor="#00000000"/>
+
+    <!-- Wheelchair wheel spokes -->
+    <path
+        android:pathData="M58,50 L58,86"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFF80"/>
+    <path
+        android:pathData="M40,68 L76,68"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFF80"/>
+
+    <!-- Small front wheel -->
+    <path
+        android:pathData="M38,78 m-5,0 a5,5 0 1,1 10,0 a5,5 0 1,1 -10,0"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFF"
+        android:fillColor="#00000000"/>
+
+    <!-- Seat and back -->
+    <path
+        android:pathData="M42,58 L42,48 L56,48"
+        android:strokeWidth="3"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"/>
+
+    <!-- Seat bottom -->
+    <path
+        android:pathData="M38,58 L56,58"
+        android:strokeWidth="3"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"/>
+
+    <!-- Person (head) -->
+    <path
+        android:pathData="M48,40 m-4,0 a4,4 0 1,1 8,0 a4,4 0 1,1 -8,0"
+        android:fillColor="#FFFFFF"/>
+
+    <!-- Bluetooth symbol at top-right -->
+    <path
+        android:pathData="M72,28 L78,34 L72,40 M72,28 L72,40 M72,28 L66,34 M72,40 L66,34"
+        android:strokeWidth="2.5"
+        android:strokeColor="#6C63FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"/>
+
+    <!-- Bluetooth signal arcs -->
+    <path
+        android:pathData="M82,30 Q86,34 82,38"
+        android:strokeWidth="1.5"
+        android:strokeColor="#6C63FF80"
+        android:fillColor="#00000000"/>
+    <path
+        android:pathData="M85,27 Q91,34 85,41"
+        android:strokeWidth="1.5"
+        android:strokeColor="#6C63FF40"
+        android:fillColor="#00000000"/>
+
+    <!-- Up arrow (stairs) -->
+    <path
+        android:pathData="M24,42 L24,28 L30,28"
+        android:strokeWidth="2"
+        android:strokeColor="#00E676"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"/>
+    <path
+        android:pathData="M20,32 L24,28 L28,32"
+        android:strokeWidth="2"
+        android:strokeColor="#00E676"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"/>
+</vector>
