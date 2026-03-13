@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(PLIST=\"/Users/meetpatel/Downloads/SProjects/Wheelchair-bluetooth-app-main/ios/BluetoothApp/Info.plist\")",
+      "Bash(/usr/libexec/PlistBuddy -c \"Set :CFBundleDisplayName ''Stair Lift Remote''\" \"$PLIST\")",
+      "Bash(/usr/libexec/PlistBuddy -c \"Print :CFBundleDisplayName\" \"$PLIST\")",
+      "Bash(SRC=\"/Users/meetpatel/Downloads/SProjects/Wheelchair-bluetooth-app-main/shutter-69b337ad2889f.jpg\")",
+      "Bash(BASE=\"/Users/meetpatel/Downloads/SProjects/Wheelchair-bluetooth-app-main/android/app/src/main/res\")",
+      "Bash(__NEW_LINE_e0db7772b64d77d0__ for dir_size in \"mipmap-mdpi:48\" \"mipmap-hdpi:72\" \"mipmap-xhdpi:96\" \"mipmap-xxhdpi:144\" \"mipmap-xxxhdpi:192\")",
+      "Bash(do)",
+      "Bash(size=\"$dir_size##*:\")",
+      "Bash(sips -s format png --resampleHeightWidth $size $size \"$SRC\" --out \"$BASE/$dir/ic_launcher.png\")",
+      "Bash(sips -s format png --resampleHeightWidth $size $size \"$SRC\" --out \"$BASE/$dir/ic_launcher_round.png\")",
+      "Bash(echo \"Done $dir \\($size x $size\\)\")",
+      "Bash(done)",
+      "Bash(./gradlew assembleRelease)",
+      "Bash(/usr/libexec/java_home -V)",
+      "Bash(JAVA_HOME=/Users/meetpatel/Library/Java/JavaVirtualMachines/openjdk-21/Contents/Home ./gradlew assembleRelease)",
+      "Bash(git init)",
+      "Bash(git remote add origin https://github.com/meet74/Wheelchair-bluetooth-app.git)",
+      "Bash(git add .)"
+    ]
+  }
+}
