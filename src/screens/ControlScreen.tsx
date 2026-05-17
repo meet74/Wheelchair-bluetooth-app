@@ -34,6 +34,7 @@ const ControlScreen: React.FC<ControlScreenProps> = ({onDisconnect}) => {
     useState<ConnectionStatus>('connected');
   const [activeCommand, setActiveCommand] = useState<string>('IDLE');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [side, setSide] = useState<'left' | 'right'>('right');
 
   // Glow animation for the status dot
   const glowAnim = useRef(new Animated.Value(0.4)).current;
@@ -106,21 +107,28 @@ const ControlScreen: React.FC<ControlScreenProps> = ({onDisconnect}) => {
 
   /**
    * Start sending a command repeatedly every 100ms while button is held.
+   * When side is 'left', UP and DOWN commands are swapped.
    */
   const handlePressIn = useCallback(
     (command: string, label: string) => {
       if (!isConnected) {
         return;
       }
+      const actualCommand =
+        side === 'left'
+          ? command === COMMAND.MOVE_UP
+            ? COMMAND.MOVE_DOWN
+            : COMMAND.MOVE_UP
+          : command;
       setActiveCommand(label);
       // Send immediately on press
-      sendCommand(command);
+      sendCommand(actualCommand);
       // Then repeat every 100ms
       intervalRef.current = setInterval(() => {
-        sendCommand(command);
+        sendCommand(actualCommand);
       }, 100);
     },
-    [isConnected, sendCommand],
+    [isConnected, sendCommand, side],
   );
 
   /**
@@ -197,6 +205,29 @@ const ControlScreen: React.FC<ControlScreenProps> = ({onDisconnect}) => {
           <Text style={styles.errorText}>{errorMessage}</Text>
         </View>
       )}
+
+      {/* Side toggle */}
+      <View style={styles.sideToggleContainer}>
+        <Text style={styles.sideToggleLabel}>Lift Side</Text>
+        <View style={styles.sideToggle}>
+          <TouchableOpacity
+            style={[styles.sideOption, side === 'left' && styles.sideOptionActive]}
+            onPress={() => setSide('left')}
+            activeOpacity={0.8}>
+            <Text style={[styles.sideOptionText, side === 'left' && styles.sideOptionTextActive]}>
+              Left
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.sideOption, side === 'right' && styles.sideOptionActive]}
+            onPress={() => setSide('right')}
+            activeOpacity={0.8}>
+            <Text style={[styles.sideOptionText, side === 'right' && styles.sideOptionTextActive]}>
+              Right
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
 
       {/* Control buttons */}
       <View style={styles.controlsContainer}>
@@ -388,6 +419,44 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#555B78',
     marginTop: 8,
+  },
+  // Side toggle
+  sideToggleContainer: {
+    alignItems: 'center',
+    paddingTop: 16,
+    paddingBottom: 4,
+  },
+  sideToggleLabel: {
+    fontSize: 13,
+    color: '#555B78',
+    fontWeight: '600',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    marginBottom: 10,
+  },
+  sideToggle: {
+    flexDirection: 'row',
+    backgroundColor: '#111628',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#1E2340',
+    overflow: 'hidden',
+  },
+  sideOption: {
+    paddingHorizontal: 36,
+    paddingVertical: 12,
+  },
+  sideOptionActive: {
+    backgroundColor: '#1E2340',
+  },
+  sideOptionText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#555B78',
+    letterSpacing: 1,
+  },
+  sideOptionTextActive: {
+    color: '#EAEDF5',
   },
 });
 
