@@ -1,4 +1,4 @@
-package com.bluetoothapp
+package com.bluetoothremoteapp.stairlift
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
