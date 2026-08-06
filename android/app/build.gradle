@@ -77,9 +77,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.bluetoothapp"
+    namespace "com.bluetoothremoteapp.stairlift"
     defaultConfig {
-        applicationId "com.bluetoothapp"
+        applicationId "com.bluetoothremoteapp.stairlift"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

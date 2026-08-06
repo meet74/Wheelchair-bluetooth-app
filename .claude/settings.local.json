@@ -18,7 +18,10 @@
       "Bash(JAVA_HOME=/Users/meetpatel/Library/Java/JavaVirtualMachines/openjdk-21/Contents/Home ./gradlew assembleRelease)",
       "Bash(git init)",
       "Bash(git remote add origin https://github.com/meet74/Wheelchair-bluetooth-app.git)",
-      "Bash(git add .)"
+      "Bash(git add .)",
+      "Bash(git commit:*)",
+      "Bash(git push -u origin master)",
+      "Bash(git add android/gradle/wrapper/gradle-wrapper.properties app.json ios/BluetoothApp/Images.xcassets/AppIcon.appiconset/Contents.json)"
     ]
   }
 }

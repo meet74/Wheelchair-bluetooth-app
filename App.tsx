@@ -11,9 +11,9 @@
  * to keep dependencies minimal and the app lightweight.
  */
 
-import React, {useState, useCallback, useRef} from 'react';
-import {StatusBar, StyleSheet} from 'react-native';
-import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
+import React, { useState, useCallback, useRef } from 'react';
+import { StatusBar, StyleSheet } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import ScannerScreen from './src/screens/ScannerScreen';
 import ControlScreen from './src/screens/ControlScreen';
 
