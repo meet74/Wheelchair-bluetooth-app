@@ -1,7 +1,7 @@
 /**
- * BluetoothApp - Stair-Climbing Wheelchair Controller
+ * BluetoothApp - Stair Lift Controller
  *
- * Main entry point for the BLE wheelchair control application.
+ * Main entry point for the BLE stair lift control application.
  *
  * Navigation flow:
  *   ScannerScreen → (connect to device) → ControlScreen

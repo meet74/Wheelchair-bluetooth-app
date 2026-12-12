@@ -41,7 +41,7 @@ export async function requestBLEPermissions(): Promise<boolean> {
       if (!allGranted) {
         Alert.alert(
           'Permissions Required',
-          'Bluetooth and Location permissions are needed to scan for and connect to the wheelchair device. Please enable them in Settings.',
+          'Bluetooth and Location permissions are needed to scan for and connect to your stair lift. Please enable them in Settings.',
         );
         return false;
       }

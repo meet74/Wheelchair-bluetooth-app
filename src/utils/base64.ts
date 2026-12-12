@@ -4,10 +4,7 @@
  * react-native-ble-plx requires all data to be Base64-encoded when writing
  * to BLE characteristics. This utility converts raw byte strings to Base64.
  *
- * Example usage for wheelchair commands:
- *   encode(String.fromCharCode(0))  → "AA==" (STOP)
- *   encode(String.fromCharCode(1))  → "AQ==" (MOVE UP)
- *   encode(String.fromCharCode(2))  → "Ag==" (MOVE DOWN)
+ * Example: encode("UP") → "VVA=", encode("DN") → "RE4="
  */
 
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';

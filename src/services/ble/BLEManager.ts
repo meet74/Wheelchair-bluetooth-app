@@ -1,23 +1,25 @@
 /**
- * BLEManager - Core Bluetooth Low Energy service for wheelchair control.
+ * BLEManager - Core Bluetooth Low Energy service for stair lift control.
  *
- * This module handles all BLE communication with the stair-climbing wheelchair hardware.
+ * This module handles all BLE communication with the stair lift hardware.
  *
  * BLE Protocol (Nordic UART Service on STM32-MOTOR):
  *   Service UUID:        "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"
  *   RX Characteristic:   "6E400002-B5A3-F393-E0A9-E50E24DCCA9E" (Write)
  *
- * Commands (sent as single-byte Base64-encoded values):
- *   0 → STOP / IDLE
- *   1 → MOVE UP (climb stairs)
- *   2 → MOVE DOWN (descend stairs)
+ * Commands (ASCII text, Base64-encoded for react-native-ble-plx):
+ *   "UP" → move up
+ *   "DN" → move down
  *
- * The characteristic uses write-without-response for low-latency command delivery.
+ * There is no stop command. The app repeats the active command while a button
+ * is held and the firmware stops the lift when commands stop arriving.
+ *
+ * Commands are written to the RX characteristic without response for low latency.
  */
 
 import {BleManager, Device, State, Subscription} from 'react-native-ble-plx';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {encode as btoa} from '../../../src/utils/base64';
+import {encode as btoa} from '../../utils/base64';
 
 const STORAGE_KEY_DEVICE_ID = '@ble_last_device_id';
 const STORAGE_KEY_DEVICE_NAME = '@ble_last_device_name';
@@ -26,7 +28,7 @@ const STORAGE_KEY_DEVICE_NAME = '@ble_last_device_name';
 const SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const CHARACTERISTIC_UUID = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 
-// Movement command strings (sent as UTF-8 text via Nordic UART)
+// Movement commands (ASCII text written to the Nordic UART RX characteristic)
 export const COMMAND = {
   MOVE_UP: 'UP',
   MOVE_DOWN: 'DN',
@@ -64,6 +66,7 @@ class BLEManagerService {
   private callbacks: BLECallbacks = {};
   private disconnectSubscription: Subscription | null = null;
   private isScanning = false;
+  private connectPromise: Promise<boolean> | null = null;
 
   constructor() {
     this.manager = new BleManager();
@@ -95,6 +98,11 @@ class BLEManagerService {
         if (state === State.PoweredOn) {
           subscription.remove();
           resolve();
+        } else if (state === State.Unauthorized) {
+          subscription.remove();
+          reject(
+            new Error('Bluetooth permission denied. Enable it in Settings.'),
+          );
         } else if (state === State.Unsupported) {
           subscription.remove();
           reject(new Error('Bluetooth is not supported on this device'));
@@ -157,10 +165,24 @@ class BLEManagerService {
    * Connection flow:
    * 1. Connect to the device
    * 2. Discover all services and characteristics
-   * 3. Verify the wheelchair service (1234) and characteristic (5678) exist
-   * 4. Monitor for disconnection events to trigger safety stop
+   * 3. Verify the Nordic UART service (SERVICE_UUID) and RX characteristic
+   *    (CHARACTERISTIC_UUID) exist
+   * 4. Monitor for disconnection events
+   *
+   * A second call while a connect is in progress returns the pending promise.
    */
-  async connect(deviceId: string): Promise<boolean> {
+  connect(deviceId: string): Promise<boolean> {
+    if (this.connectPromise) {
+      return this.connectPromise;
+    }
+    const pending = this.doConnect(deviceId).finally(() => {
+      this.connectPromise = null;
+    });
+    this.connectPromise = pending;
+    return pending;
+  }
+
+  private async doConnect(deviceId: string): Promise<boolean> {
     try {
       this.callbacks.onConnectionChange?.('connecting');
 
@@ -169,19 +191,37 @@ class BLEManagerService {
         requestMTU: 64,
       });
 
+      // Watch for drops right away so one during setup is not missed
+      this.disconnectSubscription?.remove();
+      this.disconnectSubscription = this.manager.onDeviceDisconnected(
+        deviceId,
+        (error, _device) => {
+          console.log('Device disconnected:', error?.message);
+          this.connectedDevice = null;
+          this.disconnectSubscription?.remove();
+          this.disconnectSubscription = null;
+          this.callbacks.onConnectionChange?.('disconnected');
+          this.callbacks.onError?.(
+            'Connection lost. The lift stops automatically when the signal is lost. Reconnect to continue.',
+          );
+        },
+      );
+
       // Step 2: Discover GATT services and characteristics
       await device.discoverAllServicesAndCharacteristics();
 
-      // Step 3: Verify the wheelchair's BLE service exists on this device
+      // Step 3: Verify the stair lift's BLE service exists on this device
       const services = await device.services();
       const targetService = services.find(
         s => s.uuid.toLowerCase() === SERVICE_UUID.toLowerCase(),
       );
 
       if (!targetService) {
+        this.disconnectSubscription?.remove();
+        this.disconnectSubscription = null;
         await device.cancelConnection();
         this.callbacks.onError?.(
-          'Device does not have the wheelchair control service. Please check you selected the correct device.',
+          'Device does not have the stair lift control service. Please check you selected the correct device.',
         );
         this.callbacks.onConnectionChange?.('disconnected');
         return false;
@@ -194,9 +234,11 @@ class BLEManagerService {
       );
 
       if (!targetCharacteristic) {
+        this.disconnectSubscription?.remove();
+        this.disconnectSubscription = null;
         await device.cancelConnection();
         this.callbacks.onError?.(
-          'Wheelchair control characteristic not found on this device.',
+          'Stair lift control characteristic not found on this device.',
         );
         this.callbacks.onConnectionChange?.('disconnected');
         return false;
@@ -208,26 +250,10 @@ class BLEManagerService {
       // Save this device for auto-reconnect on next app launch
       this.saveLastDevice(deviceId, device.name || device.localName || 'Device');
 
-      // Step 5: Monitor for unexpected disconnection
-      // SAFETY: If connection drops, we cannot send STOP, but the firmware
-      // should have its own watchdog timeout. We notify the UI so it can
-      // disable controls.
-      this.disconnectSubscription = this.manager.onDeviceDisconnected(
-        deviceId,
-        (error, _device) => {
-          console.log('Device disconnected:', error?.message);
-          this.connectedDevice = null;
-          this.disconnectSubscription?.remove();
-          this.disconnectSubscription = null;
-          this.callbacks.onConnectionChange?.('disconnected');
-          this.callbacks.onError?.(
-            'Connection lost. Movement has been stopped for safety.',
-          );
-        },
-      );
-
       return true;
     } catch (error: any) {
+      this.disconnectSubscription?.remove();
+      this.disconnectSubscription = null;
       this.callbacks.onConnectionChange?.('disconnected');
       this.callbacks.onError?.(
         `Connection failed: ${error.message || 'Unknown error'}`,
@@ -237,7 +263,7 @@ class BLEManagerService {
   }
 
   /**
-   * Send a movement command to the wheelchair.
+   * Send a movement command to the stair lift.
    *
    * The command string is encoded as Base64 before transmission because
    * react-native-ble-plx requires Base64-encoded data for writes.
@@ -278,6 +304,9 @@ class BLEManagerService {
    */
   async disconnect(): Promise<void> {
     if (this.connectedDevice) {
+      // Drop the listener first so a manual disconnect is not reported as a lost connection
+      this.disconnectSubscription?.remove();
+      this.disconnectSubscription = null;
       try {
         await this.connectedDevice.cancelConnection();
       } catch (error) {

@@ -1,8 +1,8 @@
 /**
- * ControlScreen - Wheelchair Movement Control Interface
+ * ControlScreen - Stair Lift Movement Control Interface
  *
  * This screen provides two large buttons for controlling
- * the stair-climbing wheelchair:
+ * the stair lift:
  *
  *   [  UP  ]   - Tap to climb stairs (sends "UP")
  *   [ DOWN ]   - Tap to descend stairs (sends "DN")
@@ -79,8 +79,17 @@ const ControlScreen: React.FC<ControlScreenProps> = ({ onDisconnect }) => {
   }, []);
 
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastErrorAtRef = useRef(0);
+  const manualDisconnectRef = useRef(false);
+  const writeInFlightRef = useRef(false);
 
+  // Show at most one error toast every 2 seconds
   const showError = useCallback((message: string) => {
+    const now = Date.now();
+    if (now - lastErrorAtRef.current < 2000) {
+      return;
+    }
+    lastErrorAtRef.current = now;
     setErrorMessage(message);
     if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
     errorTimerRef.current = setTimeout(() => setErrorMessage(null), 4000);
@@ -94,14 +103,18 @@ const ControlScreen: React.FC<ControlScreenProps> = ({ onDisconnect }) => {
           clearCommandInterval();
           setActiveButton(null);
           setActiveCommand('IDLE');
+          if (manualDisconnectRef.current) {
+            return;
+          }
           Alert.alert(
             'Connection Lost',
-            'The connection to the wheelchair has been lost.',
+            'The connection to the stair lift has been lost.',
             [{ text: 'OK', onPress: onDisconnect }],
           );
         }
       },
       onError: (message: string) => {
+        clearCommandInterval();
         showError(message);
       },
     });
@@ -123,8 +136,16 @@ const ControlScreen: React.FC<ControlScreenProps> = ({ onDisconnect }) => {
       if (!isConnected) {
         return;
       }
-      setErrorMessage(null);
-      await bleManager.sendCommand(command as 'UP' | 'DN');
+      // Skip this tick if the previous write has not finished
+      if (writeInFlightRef.current) {
+        return;
+      }
+      writeInFlightRef.current = true;
+      try {
+        await bleManager.sendCommand(command as 'UP' | 'DN');
+      } finally {
+        writeInFlightRef.current = false;
+      }
     },
     [isConnected],
   );
@@ -185,9 +206,11 @@ const ControlScreen: React.FC<ControlScreenProps> = ({ onDisconnect }) => {
   }, [clearCommandInterval]);
 
   const handleDisconnect = useCallback(async () => {
+    manualDisconnectRef.current = true;
+    clearCommandInterval();
     await bleManager.disconnect();
     onDisconnect();
-  }, [onDisconnect]);
+  }, [onDisconnect, clearCommandInterval]);
 
   const getStatusConfig = () => {
     if (activeCommand === 'MOVING UP') {

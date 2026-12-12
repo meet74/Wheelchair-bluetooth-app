@@ -73,6 +73,9 @@ const ScannerScreen: React.FC<ScannerScreenProps> = ({onDeviceConnected, skipAut
   // Use ref to accumulate devices without causing re-render loops
   const devicesRef = useRef<Map<string, DiscoveredDevice>>(new Map());
 
+  // Timer for the 15 s auto-stop of a scan
+  const scanTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // Pulse animation for scan button
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
@@ -140,6 +143,15 @@ const ScannerScreen: React.FC<ScannerScreenProps> = ({onDeviceConnected, skipAut
     };
   }, [onDeviceConnected]);
 
+  // Clear the auto-stop timer on unmount
+  useEffect(() => {
+    return () => {
+      if (scanTimerRef.current) {
+        clearTimeout(scanTimerRef.current);
+      }
+    };
+  }, []);
+
   /**
    * Auto-reconnect to last known device on mount.
    * Requests permissions, checks BT state, then attempts connection.
@@ -203,16 +215,22 @@ const ScannerScreen: React.FC<ScannerScreenProps> = ({onDeviceConnected, skipAut
 
     // Step 2: Ensure Bluetooth adapter is powered on
     const btState = await bleManager.checkBluetoothState();
+    if (btState === State.Unauthorized) {
+      setErrorMessage('Bluetooth permission denied. Enable it in Settings.');
+      return;
+    }
     if (btState !== State.PoweredOn) {
       Alert.alert(
         'Bluetooth Disabled',
-        'Please enable Bluetooth in your device settings to scan for the wheelchair.',
+        'Please enable Bluetooth in your device settings to scan for your stair lift.',
       );
       // Wait for Bluetooth to be enabled
       try {
         await bleManager.waitForPoweredOn();
-      } catch {
-        setErrorMessage('Bluetooth is not available on this device.');
+      } catch (error: any) {
+        setErrorMessage(
+          error?.message || 'Bluetooth is not available on this device.',
+        );
         return;
       }
     }
@@ -224,7 +242,11 @@ const ScannerScreen: React.FC<ScannerScreenProps> = ({onDeviceConnected, skipAut
     bleManager.startScan();
 
     // Auto-stop scan after 15 seconds to save battery
-    setTimeout(() => {
+    if (scanTimerRef.current) {
+      clearTimeout(scanTimerRef.current);
+    }
+    scanTimerRef.current = setTimeout(() => {
+      scanTimerRef.current = null;
       bleManager.stopScan();
       setScanning(false);
     }, 15000);
@@ -235,6 +257,10 @@ const ScannerScreen: React.FC<ScannerScreenProps> = ({onDeviceConnected, skipAut
    */
   const stopScan = useCallback(() => {
     bleManager.stopScan();
+    if (scanTimerRef.current) {
+      clearTimeout(scanTimerRef.current);
+      scanTimerRef.current = null;
+    }
     setScanning(false);
   }, []);
 
@@ -309,7 +335,7 @@ const ScannerScreen: React.FC<ScannerScreenProps> = ({onDeviceConnected, skipAut
       {/* Header area */}
       <View style={styles.header}>
         <Text style={styles.bluetoothIcon}>&#9095;</Text>
-        <Text style={styles.title}>Wheelchair Scanner</Text>
+        <Text style={styles.title}>Find Your Stair Lift</Text>
         <Text style={styles.subtitle}>
           Discover nearby BLE devices and connect
         </Text>
