@@ -309,12 +309,10 @@ class BLEManagerService {
       this.disconnectSubscription = null;
       try {
         await this.connectedDevice.cancelConnection();
-      } catch (error) {
+      } catch {
         // Connection may already be lost — that's OK
       }
       this.connectedDevice = null;
-      this.disconnectSubscription?.remove();
-      this.disconnectSubscription = null;
       this.callbacks.onConnectionChange?.('disconnected');
     }
   }

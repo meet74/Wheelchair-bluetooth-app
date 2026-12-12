@@ -192,7 +192,7 @@ const ControlScreen: React.FC<ControlScreenProps> = ({ onDisconnect }) => {
         sendCommandRef.current(actualCommand);
       }, 100);
     },
-    [isConnected, sendCommand, side],
+    [isConnected, clearCommandInterval, side],
   );
 
   /**
